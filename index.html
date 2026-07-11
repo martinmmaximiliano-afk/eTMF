@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>eTMF Simulator — ARTRA-301</title>
+<style>
+:root{
+  --navy:#101a2b;
+  --navy2:#16233a;
+  --slate:#3d4a63;
+  --slate-light:#6b7a94;
+  --bg:#eef1f6;
+  --panel:#ffffff;
+  --border:#dbe1ea;
+  --teal:#0d7d7d;
+  --teal-dark:#0a5f5f;
+  --amber:#b8790a;
+  --red:#b3352c;
+  --green:#2f7d4f;
+  --mono:'IBM Plex Mono','Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:'Inter','Segoe UI',Arial,sans-serif;
+  background:var(--bg);
+  color:var(--navy);
+  height:100vh;
+  overflow:hidden;
+}
+.app{display:flex;height:100vh;}
+
+/* ===== SIDEBAR ===== */
+.sidebar{
+  width:280px;
+  background:var(--navy);
+  color:#cdd6e5;
+  display:flex;
+  flex-direction:column;
+  flex-shrink:0;
+}
+.brand{
+  padding:18px 20px 14px;
+  border-bottom:1px solid #263450;
+}
+.brand .study{font-size:11px;letter-spacing:1.5px;color:var(--teal);font-weight:600;text-transform:uppercase;}
+.brand h1{font-size:17px;font-weight:700;color:#fff;margin-top:4px;}
+.brand .sub{font-size:11px;color:#7f8ba6;margin-top:2px;}
+
+.zone-list{flex:1;overflow-y:auto;padding:10px 0;}
+.zone-item{
+  padding:10px 20px;
+  cursor:pointer;
+  border-left:3px solid transparent;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:12.5px;
+  line-height:1.3;
+}
+.zone-item:hover{background:#1a2740;}
+.zone-item.active{background:#1c2c4a;border-left-color:var(--teal);color:#fff;}
+.zone-num{color:#5c6d8a;font-family:var(--mono);font-size:11px;margin-right:8px;}
+.zone-pct{
+  font-family:var(--mono);
+  font-size:10.5px;
+  padding:1px 6px;
+  border-radius:3px;
+  background:#0e1d33;
+  color:var(--teal);
+  min-width:34px;
+  text-align:center;
+}
+.zone-pct.low{color:var(--amber);}
+.zone-pct.crit{color:#e0857a;}
+
+.sidebar-footer{
+  padding:14px 20px;
+  border-top:1px solid #263450;
+  font-size:11px;
+  color:#7f8ba6;
+}
+.overall-bar{height:6px;background:#0e1d33;border-radius:3px;overflow:hidden;margin-top:6px;}
+.overall-bar-fill{height:100%;background:var(--teal);}
+
+/* ===== MAIN ===== */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+  padding:14px 26px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.breadcrumb{font-size:13px;color:var(--slate-light);}
+.breadcrumb b{color:var(--navy);}
+.topbar-actions{display:flex;gap:10px;}
+.btn{
+  font-size:12.5px;
+  padding:7px 14px;
+  border-radius:5px;
+  border:1px solid var(--border);
+  background:#fff;
+  color:var(--navy);
+  cursor:pointer;
+  font-weight:600;
+}
+.btn:hover{background:#f4f6f9;}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff;}
+.btn.primary:hover{background:var(--teal-dark);}
+
+.filters{
+  padding:12px 26px;
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.chip{
+  font-size:11.5px;
+  padding:5px 12px;
+  border-radius:14px;
+  border:1px solid var(--border);
+  background:#fff;
+  cursor:pointer;
+  color:var(--slate);
+}
+.chip.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+.content{flex:1;overflow-y:auto;padding:18px 26px 40px;}
+
+.section-block{margin-bottom:26px;}
+.section-title{
+  font-size:13px;
+  font-weight:700;
+  color:var(--navy2);
+  margin-bottom:8px;
+  padding-bottom:6px;
+  border-bottom:2px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+}
+.section-title span.count{font-weight:500;color:var(--slate-light);font-size:11.5px;}
+
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(16,26,43,.05);}
+th{
+  text-align:left;
+  font-size:10.5px;
+  text-transform:uppercase;
+  letter-spacing:.4px;
+  color:var(--slate-light);
+  padding:9px 12px;
+  background:#f6f8fb;
+  border-bottom:1px solid var(--border);
+}
+td{
+  padding:9px 12px;
+  font-size:12.5px;
+  border-bottom:1px solid #eef1f6;
+  vertical-align:middle;
+}
+tr.doc-row{cursor:pointer;}
+tr.doc-row:hover{background:#f9fbfd;}
+.doc-id{font-family:var(--mono);font-size:11px;color:var(--slate-light);}
+
+.badge{
+  font-size:10.5px;
+  font-weight:700;
+  padding:3px 9px;
+  border-radius:11px;
+  display:inline-block;
+  letter-spacing:.2px;
+}
+.badge.Final{background:#e4f4ea;color:var(--green);}
+.badge.Draft{background:#fdf1de;color:var(--amber);}
+.badge.Superseded{background:#eceef2;color:var(--slate);}
+.badge.Missing{background:#fbe7e5;color:var(--red);}
+.badge.pending{background:#fdf1de;color:var(--amber);}
+.badge.approved{background:#e4f4ea;color:var(--green);}
+.badge.rejected{background:#fbe7e5;color:var(--red);}
+.badge.na{background:#eceef2;color:var(--slate-light);}
+
+.empty-cell{color:#b7c0cf;font-style:italic;font-size:12px;}
+
+/* ===== MODAL ===== */
+.overlay{
+  position:fixed;inset:0;background:rgba(16,26,43,.45);
+  display:none;align-items:center;justify-content:center;z-index:50;
+}
+.overlay.show{display:flex;}
+.modal{
+  background:#fff;width:560px;max-width:92vw;max-height:86vh;overflow-y:auto;
+  border-radius:8px;box-shadow:0 20px 50px rgba(0,0,0,.25);
+}
+.modal-head{
+  padding:18px 22px;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:flex-start;
+}
+.modal-head h2{font-size:15px;color:var(--navy2);}
+.modal-head .doc-id{display:block;margin-top:3px;}
+.modal-close{cursor:pointer;color:var(--slate-light);font-size:18px;line-height:1;background:none;border:none;}
+.modal-body{padding:18px 22px;}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin-bottom:18px;}
+.meta-item label{display:block;font-size:10.5px;text-transform:uppercase;color:var(--slate-light);letter-spacing:.4px;margin-bottom:3px;}
+.meta-item div{font-size:13px;color:var(--navy);}
+.qc-section{border-top:1px solid var(--border);padding-top:16px;}
+.qc-section h3{font-size:12px;text-transform:uppercase;color:var(--slate-light);letter-spacing:.4px;margin-bottom:10px;}
+.qc-history{list-style:none;margin-bottom:14px;}
+.qc-history li{
+  font-size:12px;color:var(--slate);padding:6px 0;border-bottom:1px dashed #eef1f6;
+  display:flex;justify-content:space-between;
+}
+.qc-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.note{font-size:11.5px;color:var(--slate-light);margin-top:10px;line-height:1.5;}
+
+.toast{
+  position:fixed;bottom:24px;right:24px;background:var(--navy);color:#fff;
+  padding:12px 18px;border-radius:6px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.25);
+  display:none;z-index:60;
+}
+.toast.show{display:block;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="sidebar">
+    <div class="brand">
+      <div class="study">ARTRA-301 · Fase III</div>
+      <h1>eTMF Simulator</h1>
+      <div class="sub">Trial Master File · TMF Reference Model</div>
+    </div>
+    <div class="zone-list" id="zoneList"></div>
+    <div class="sidebar-footer">
+      <div>Completeness global</div>
+      <div class="overall-bar"><div class="overall-bar-fill" id="overallFill"></div></div>
+      <div id="overallPct" style="margin-top:5px;font-family:var(--mono);"></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="breadcrumb" id="breadcrumb"></div>
+      <div class="topbar-actions">
+        <button class="btn" id="uploadBtn">+ Upload documento</button>
+      </div>
+    </div>
+    <div class="filters" id="siteFilters"></div>
+    <div class="content" id="content"></div>
+  </div>
+
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- DATA MODEL ---------- */
+const SITES = [
+  {id:'ARG-BA-01', name:'Buenos Aires'},
+  {id:'ARG-CBA-02', name:'Córdoba'},
+  {id:'ARG-SLT-03', name:'Salta'}
+];
+
+const STATUSES = ['Final','Draft','Superseded','Missing'];
+
+const ZONES = [
+  {n:1, name:'Trial Management', siteLevel:false, sections:[
+    {name:'Trial Oversight', docs:['Protocolo v1.0','Protocolo Enmienda 1','Plan de Monitoreo Clínico','Plan de Comunicaciones']},
+    {name:'Trial Meetings', docs:['Minuta Investigator Meeting','Minuta Kick-off Sitios']}
+  ]},
+  {n:2, name:'Central Trial Documents', siteLevel:false, sections:[
+    {name:'IB / Product Documentation', docs:['Investigator\'s Brochure v3','IB Amendment Letter']},
+    {name:'Vendor Documents', docs:['Acuerdo Laboratorio Central','Acuerdo IRT Vendor','Acuerdo Courier']}
+  ]},
+  {n:3, name:'Regulatory', siteLevel:false, sections:[
+    {name:'ANMAT', docs:['Solicitud de Autorización ANMAT','Aprobación ANMAT Disposición']},
+    {name:'PRIISA.AR / RENIS', docs:['Registro PRIISA.AR','Constancia RENIS']},
+    {name:'Import/Export Licenses', docs:['Permiso de Importación Droga en Estudio']}
+  ]},
+  {n:4, name:'IRB/IEC', siteLevel:true, sections:[
+    {name:'IRB/IEC Approval', docs:['Aprobación Comité de Ética Central','Composición del Comité','Correspondencia Comité de Ética']}
+  ]},
+  {n:5, name:'Site Management', siteLevel:true, sections:[
+    {name:'Site Selection', docs:['Feasibility Questionnaire','Pre-Study Site Visit Report']},
+    {name:'Regulatory Documents (1572/Delegation)', docs:['FDA Form 1572 (adaptado)','Delegation of Authority Log','CV Investigador Principal','CV Sub-Investigador','Matrícula Médica','Certificado GCP Investigador']},
+    {name:'Monitoring Visits', docs:['Site Initiation Visit Report','Interim Monitoring Visit Report Q1','Interim Monitoring Visit Report Q2']}
+  ]},
+  {n:6, name:'IP Management', siteLevel:true, sections:[
+    {name:'Drug Accountability', docs:['IP Accountability Log','Certificado de Cadena de Frío','Temperature Excursion Report']},
+    {name:'IP Return/Destruction', docs:['IP Return Form','Certificado de Destrucción']}
+  ]},
+  {n:7, name:'Safety Reporting', siteLevel:true, sections:[
+    {name:'SAE Reporting', docs:['SAE Report Form - Subject 003','SAE Report Form - Subject 011','Notificación SAE a Comité de Ética']},
+    {name:'Safety Communications', docs:['DSUR Anual','Carta de Seguridad a Investigadores']}
+  ]},
+  {n:8, name:'Central/Local Testing', siteLevel:false, sections:[
+    {name:'Central Lab', docs:['Certificación Laboratorio Central','Manual de Lab Central','Rangos de Referencia']},
+    {name:'Local Lab (por sitio)', docs:['Certificación Lab Local','CV Director Lab Local'], perSite:true}
+  ]},
+  {n:9, name:'Data Management', siteLevel:false, sections:[
+    {name:'CRF', docs:['CRF Completion Guidelines','Data Management Plan']},
+    {name:'Query Management', docs:['Query Log Export Q1','Query Log Export Q2']},
+    {name:'Database', docs:['Database Lock Plan','Database Lock Certificate']}
+  ]},
+  {n:10, name:'Statistics', siteLevel:false, sections:[
+    {name:'Statistical Documents', docs:['Statistical Analysis Plan v1.0','SAP Amendment 1']},
+    {name:'Reports', docs:['Interim Analysis Report','Clinical Study Report Draft']}
+  ]}
+];
+
+/* Seeded pseudo-random for consistent demo data */
+let seed = 42;
+function rnd(){ seed = (seed*9301+49297)%233280; return seed/233280; }
+function pick(arr){ return arr[Math.floor(rnd()*arr.length)]; }
+function weightedStatus(){
+  const r = rnd();
+  if(r<0.55) return 'Final';
+  if(r<0.75) return 'Draft';
+  if(r<0.90) return 'Superseded';
+  return 'Missing';
+}
+function qcFor(status){
+  if(status==='Missing') return 'na';
+  if(status==='Final') return 'approved';
+  if(status==='Superseded') return 'approved';
+  return pick(['pending','pending','rejected']);
+}
+
+/* Build document instances */
+let docCounter = 1000;
+const documents = [];
+ZONES.forEach(zone=>{
+  zone.sections.forEach(section=>{
+    if(zone.siteLevel || section.perSite){
+      SITES.forEach(site=>{
+        section.docs.forEach(name=>{
+          documents.push(makeDoc(zone,section,name,site));
+        });
+      });
+    } else {
+      section.docs.forEach(name=>{
+        documents.push(makeDoc(zone,section,name,null));
+      });
+    }
+  });
+});
+function makeDoc(zone,section,name,site){
+  const status = weightedStatus();
+  const qc = qcFor(status);
+  docCounter++;
+  const date = status==='Missing' ? null : `2025-${String(1+Math.floor(rnd()*10)).padStart(2,'0')}-${String(1+Math.floor(rnd()*27)).padStart(2,'0')}`;
+  return {
+    id: 'TMF-'+docCounter,
+    zone: zone.n,
+    section: section.name,
+    name,
+    site: site?site.name:null,
+    country: 'Argentina',
+    status,
+    date,
+    owner: pick(['CRA Central','CRA Sitio','Reg. Affairs','Site Coordinator','Data Manager']),
+    qc,
+    history: buildHistory(status,qc,date)
+  };
+}
+function buildHistory(status,qc,date){
+  const h = [];
+  if(status==='Missing'){ h.push({evt:'Documento esperado — no recibido', d:'—'}); return h; }
+  h.push({evt:'Uploaded', d:date});
+  if(qc==='pending') h.push({evt:'QC iniciado — pendiente de revisión', d:date});
+  if(qc==='approved') h.push({evt:'QC Approved', d:date});
+  if(qc==='rejected') h.push({evt:'QC Rejected — requiere corrección', d:date});
+  if(status==='Superseded') h.push({evt:'Superseded por nueva versión', d:date});
+  return h;
+}
+
+/* ---------- STATE ---------- */
+let activeZone = 1;
+let activeSiteFilter = 'all';
+
+/* ---------- RENDER ---------- */
+function pctForZone(zoneNum){
+  const docs = documents.filter(d=>d.zone===zoneNum);
+  if(!docs.length) return 100;
+  const complete = docs.filter(d=>d.status!=='Missing' && d.qc!=='rejected').length;
+  return Math.round(100*complete/docs.length);
+}
+function pctClass(p){
+  if(p>=85) return '';
+  if(p>=60) return 'low';
+  return 'crit';
+}
+
+function renderSidebar(){
+  const list = document.getElementById('zoneList');
+  list.innerHTML = ZONES.map(z=>{
+    const p = pctForZone(z.n);
+    return `<div class="zone-item ${z.n===activeZone?'active':''}" onclick="selectZone(${z.n})">
+      <span><span class="zone-num">Z${z.n}</span>${z.name}</span>
+      <span class="zone-pct ${pctClass(p)}">${p}%</span>
+    </div>`;
+  }).join('');
+
+  const all = documents.length;
+  const complete = documents.filter(d=>d.status!=='Missing' && d.qc!=='rejected').length;
+  const overall = Math.round(100*complete/all);
+  document.getElementById('overallFill').style.width = overall+'%';
+  document.getElementById('overallPct').textContent = overall+'% completo · '+all+' documentos';
+}
+
+function selectZone(n){
+  activeZone = n;
+  activeSiteFilter = 'all';
+  renderSidebar();
+  renderFilters();
+  renderContent();
+}
+
+function renderFilters(){
+  const zone = ZONES.find(z=>z.n===activeZone);
+  const box = document.getElementById('siteFilters');
+  if(!zone.siteLevel){
+    box.innerHTML = '';
+    box.style.display='none';
+    return;
+  }
+  box.style.display='flex';
+  const chips = ['all', ...SITES.map(s=>s.name)];
+  box.innerHTML = chips.map(c=>{
+    const label = c==='all' ? 'Todos los sitios' : c;
+    return `<div class="chip ${activeSiteFilter===c?'active':''}" onclick="setSiteFilter('${c}')">${label}</div>`;
+  }).join('');
+}
+function setSiteFilter(c){
+  activeSiteFilter = c;
+  renderFilters();
+  renderContent();
+}
+
+function renderContent(){
+  const zone = ZONES.find(z=>z.n===activeZone);
+  document.getElementById('breadcrumb').innerHTML = `Zona ${zone.n} · <b>${zone.name}</b>`;
+
+  let docsInZone = documents.filter(d=>d.zone===zone.n);
+  if(zone.siteLevel && activeSiteFilter!=='all'){
+    docsInZone = docsInZone.filter(d=>d.site===activeSiteFilter);
+  }
+
+  const bySection = {};
+  docsInZone.forEach(d=>{
+    if(!bySection[d.section]) bySection[d.section]=[];
+    bySection[d.section].push(d);
+  });
+
+  const content = document.getElementById('content');
+  content.innerHTML = Object.keys(bySection).map(secName=>{
+    const docs = bySection[secName];
+    return `<div class="section-block">
+      <div class="section-title">${secName} <span class="count">${docs.length} documento(s)</span></div>
+      <table>
+        <thead><tr>
+          <th>ID</th><th>Documento</th>${zone.siteLevel?'<th>Sitio</th>':''}<th>Status</th><th>Fecha</th><th>Owner</th><th>QC</th>
+        </tr></thead>
+        <tbody>
+        ${docs.map(d=>`
+          <tr class="doc-row" onclick="openDoc('${d.id}')">
+            <td class="doc-id">${d.id}</td>
+            <td>${d.name}</td>
+            ${zone.siteLevel?`<td>${d.site}</td>`:''}
+            <td><span class="badge ${d.status}">${d.status}</span></td>
+            <td>${d.date ? d.date : '<span class="empty-cell">—</span>'}</td>
+            <td>${d.owner}</td>
+            <td><span class="badge ${d.qc}">${qcLabel(d.qc)}</span></td>
+          </tr>
+        `).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  }).join('');
+}
+function qcLabel(qc){
+  return {pending:'Pending QC',approved:'Approved',rejected:'Rejected',na:'N/A'}[qc];
+}
+
+/* ---------- MODAL ---------- */
+function openDoc(id){
+  const d = documents.find(x=>x.id===id);
+  const modal = document.getElementById('modal');
+  modal.innerHTML = `
+    <div class="modal-head">
+      <div>
+        <h2>${d.name}</h2>
+        <span class="doc-id">${d.id}</span>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="meta-grid">
+        <div class="meta-item"><label>Zona</label><div>Z${d.zone} · ${ZONES.find(z=>z.n===d.zone).name}</div></div>
+        <div class="meta-item"><label>Sección</label><div>${d.section}</div></div>
+        <div class="meta-item"><label>Sitio</label><div>${d.site || 'Estudio (nivel central)'}</div></div>
+        <div class="meta-item"><label>País</label><div>${d.country}</div></div>
+        <div class="meta-item"><label>Status del documento</label><div><span class="badge ${d.status}">${d.status}</span></div></div>
+        <div class="meta-item"><label>Fecha</label><div>${d.date || '—'}</div></div>
+        <div class="meta-item"><label>Owner</label><div>${d.owner}</div></div>
+        <div class="meta-item"><label>QC Status</label><div><span class="badge ${d.qc}">${qcLabel(d.qc)}</span></div></div>
+      </div>
+      <div class="qc-section">
+        <h3>Historial</h3>
+        <ul class="qc-history">
+          ${d.history.map(h=>`<li><span>${h.evt}</span><span>${h.d}</span></li>`).join('')}
+        </ul>
+        <h3>Acciones de QC</h3>
+        <div class="qc-actions">
+          <button class="btn primary" onclick="qcAction('${d.id}','approved')">Approve</button>
+          <button class="btn" onclick="qcAction('${d.id}','rejected')">Reject</button>
+          <button class="btn" onclick="qcAction('${d.id}','pending')">Marcar Pending</button>
+        </div>
+        <div class="note">Simulador educativo — las acciones de QC actualizan el estado localmente para practicar el flujo de revisión (Upload → QC Review → Approve/Reject → Filed), sin persistencia real.</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('overlay').classList.remove('show');
+}
+function qcAction(id, newQc){
+  const d = documents.find(x=>x.id===id);
+  if(d.status==='Missing'){
+    showToast('No se puede hacer QC de un documento no recibido.');
+    return;
+  }
+  d.qc = newQc;
+  const today = new Date().toISOString().slice(0,10);
+  d.history.push({evt:'QC '+qcLabel(newQc)+' (manual)', d:today});
+  showToast('Documento '+id+' actualizado: '+qcLabel(newQc));
+  closeModal();
+  renderSidebar();
+  renderContent();
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+document.getElementById('overlay').addEventListener('click', e=>{
+  if(e.target.id==='overlay') closeModal();
+});
+document.getElementById('uploadBtn').addEventListener('click', ()=>{
+  showToast('Simulación: seleccioná un documento "Missing" en la tabla para simular su recepción y QC.');
+});
+
+/* ---------- INIT ---------- */
+renderSidebar();
+renderFilters();
+renderContent();
+</script>
+</body>
+</html>
